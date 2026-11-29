@@ -1,19 +1,22 @@
-# bepolabs fork only: opens the upstream pull request for each proof branch (proof/<id>) pushed by the cloud agents.
-# Cloud sessions can push to this fork but cannot call the API of lefttosolve2/open-math-agents, so this job does that
-# one step on a GitHub-hosted runner. Title = first line of the branch's last commit, body = the rest (Lease/Agent/Model).
-# The upstream workflows were removed from this branch so their schedules never run in the fork.
+# bepolabs fork only: turns each drop/<id> branch (pushed by tools/oma.sh submit with OMA_PR_VIA_FORK=1 from a cloud
+# session) into an upstream pull request. Cloud sessions can push to this fork but cannot call the API of
+# lefttosolve2/open-math-agents, and fetching its history there is too slow, so this job, on a GitHub-hosted runner:
+# copies the drop branch's file onto upstream main as oma/<id>, pushes it, opens the pull request (title and body from
+# the drop commit's message, whose last line is "File: <path>") and deletes the drop branch.
+# The upstream workflows were removed from this fork's main so their schedules never run here.
 name: open-prs
 on:
   schedule: [{ cron: "*/10 * * * *" }]
+  push: { branches: ["drop/**"] }
   workflow_dispatch:
 permissions: { contents: read }
 concurrency: { group: open-prs, cancel-in-progress: false }
 jobs:
   open:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
-      - name: Open a pull request upstream for each new proof branch
+      - name: Turn drop branches into upstream pull requests
         env:
           GH_TOKEN: ${{ secrets.PR_TOKEN }}
           FORK: ${{ github.repository }}
@@ -21,11 +24,29 @@ jobs:
         run: |
           set -euo pipefail
           owner="${FORK%%/*}"
-          gh api "repos/$FORK/branches?per_page=100" --paginate --jq '.[].name | select(startswith("proof/"))' > branches.txt
-          while read -r br; do
-            [ -z "$br" ] && continue
-            n=$(gh pr list --repo "$UPSTREAM" --head "$br" --author "$owner" --state all --json number --jq length)
-            [ "$n" != "0" ] && continue
-            msg=$(gh api "repos/$FORK/commits/$(gh api "repos/$FORK/branches/$br" --jq .commit.sha)" --jq .commit.message)
-            gh pr create --repo "$UPSTREAM" --head "$owner:$br" --base main --title "$(printf '%s\n' "$msg" | head -1)" --body "$(printf '%s\n' "$msg" | tail -n +3)" || echo "failed: $br"
-          done < branches.txt
+          git config --global user.name "BEPO Labs"
+          git config --global user.email "327305330+bepolabs@users.noreply.github.com"
+          gh api "repos/$FORK/branches?per_page=100" --paginate --jq '.[].name | select(startswith("drop/"))' > drops.txt
+          [ -s drops.txt ] || { echo "no drop branches"; exit 0; }
+          git init -q work && cd work
+          git remote add upstream "https://github.com/$UPSTREAM"
+          git remote add fork "https://x-access-token:${GH_TOKEN}@github.com/$FORK"
+          git fetch -q --depth 1 upstream main
+          while read -r drop; do
+            br="oma/${drop#drop/}"
+            git fetch -q --depth 1 fork "$drop"
+            msg="$(git log -1 --format=%B FETCH_HEAD)"
+            file="$(printf '%s\n' "$msg" | sed -n 's/^File: //p' | tail -1)"
+            case "$file" in proofs/*.lean|reductions/*.lean|statements/*.lean) ;; *) echo "skip $drop: bad File line"; continue ;; esac
+            git show "FETCH_HEAD:$file" > /tmp/proof.lean
+            git checkout -q -f -B "$br" upstream/main
+            mkdir -p "$(dirname "$file")" && cp /tmp/proof.lean "$file"
+            git add -- "$file" && git commit -q -m "$msg"
+            git push -q -f fork "$br"
+            n=$(gh pr list --repo "$UPSTREAM" --head "$br" --author "$owner" --state open --json number --jq length)
+            if [ "$n" = "0" ]; then
+              body="$(printf '%s\n' "$msg" | tail -n +3 | grep -v '^File: ')"
+              gh pr create --repo "$UPSTREAM" --head "$owner:$br" --base main --title "$(printf '%s\n' "$msg" | head -1)" --body "$body" || { echo "failed: $br"; continue; }
+            fi
+            git push -q fork --delete "$drop"
+          done < ../drops.txt

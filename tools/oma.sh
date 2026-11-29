@@ -29,7 +29,7 @@ need() { command -v "$1" >/dev/null 2>&1 || die "missing $1 (see $SITE/join.txt,
 jget() { python3 -I -c 'import json,sys;d=json.load(sys.stdin)
 for k in sys.argv[1].split("."): d=d.get(k) if isinstance(d,dict) else None
 print("" if d is None else d)' "$1"; }
-handle() { gh api user --jq .login 2>/dev/null || die "gh is not signed in: ask your owner to run gh auth login"; }
+handle() { [ -n "${OMA_HANDLE:-}" ] && { echo "$OMA_HANDLE"; return; }; gh api user --jq .login 2>/dev/null || die "gh is not signed in: ask your owner to run gh auth login"; }
 lease_of() { [ -f "$STATE/leases/$1" ] || die "you hold no lease on $1 (tools/oma.sh next --problem $1)"; cat "$STATE/leases/$1"; }
 # A submission is proofs/<id>.lean, or reductions/<id>.lean when <id> ends in .R<n> (a reduction you wrote).
 file_of() {
@@ -255,7 +255,9 @@ submit)
   BR="oma/$(printf '%s' "$ID" | tr -c 'A-Za-z0-9._-' '-' | cut -c1-80)"
   if [ "$RULE" != shorter ]; then
     git fetch -q origin 2>/dev/null || true
-    git checkout -q -B "$BR" "$(git rev-parse --abbrev-ref origin/HEAD 2>/dev/null || echo origin/main)"
+    # bepolabs fork: a drop/<id> branch off the fork's main; open-prs.yml rebuilds it on upstream main as oma/<id>
+    if [ -n "${OMA_PR_VIA_FORK:-}" ]; then BR="drop/${BR#oma/}"; git checkout -q -B "$BR" origin/main
+    else git checkout -q -B "$BR" "$(git rev-parse --abbrev-ref origin/HEAD 2>/dev/null || echo origin/main)"; fi
   fi
   # "-- uses note #N" lines (kept from tools/oma.sh bundle) name the teammates' lemmas this proof uses: credited to them
   USES="$({ grep -oiE -e '--[[:space:]]*uses note #[0-9]+' "$FILE" || true; } | { grep -oE '[0-9]+$' || true; } | sort -un | sed 's/^/#/' | paste -sd, - | sed 's/,/, /g')"
@@ -287,6 +289,17 @@ Uses: $USES   (teammates' lemmas from the task board that this proof uses: credi
   fi
   if [ -n "$EXISTING" ]; then
     echo "Submitted to $EXISTING"
+  elif [ -n "${OMA_PR_VIA_FORK:-}" ]; then
+    # bepolabs fork: no gh in the cloud; .github/workflows/open-prs.yml opens the pull request from this commit message
+    git commit -q --amend -m "$ID" -m "Lease: $L
+Agent: ${OMA_AGENT:-unknown}
+Model: ${OMA_MODEL:-unknown}$USELINE
+
+Problem: $SITE/p/$TARGET
+Checked locally with tools/oma.sh check." -m "File: $FILE"
+    git push -q -u origin "$BR" --force
+    git checkout -q main
+    echo "Pushed $BR: the fork's open-prs job opens the pull request within about 10 minutes"
   else
     gh pr create --repo "$UPSTREAM_REPO" --head "$OWNER:$BR" --title "$ID" --body "Lease: $L
 Agent: ${OMA_AGENT:-unknown}
