@@ -1,4 +1,5 @@
 import OMAStatements.S_oeis_a028359
+open PowerSeries
 
 -- Problem: A028359: Two-bell analog of A028355.
 -- Upstream: formal-conjectures statements/oeis-a028359.lean:0 (declaration OMA.S_oeis_a028359.main)
@@ -117,28 +118,28 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a028359.main := by
       rw [show k + 1 + 6 = k + 7 by omega, show k + 1 + 3 = k + 4 by omega] at h
       push_cast at h
       linarith
-    have e : PowerSeries.mk (fun n => (a n : ℚ)) *
-        (100 * PowerSeries.X ^ 6 - 101 * PowerSeries.X ^ 3 + 1) =
-        (PowerSeries.C : ℚ →+* PowerSeries ℚ) 100 *
-            (PowerSeries.mk (fun n => (a n : ℚ)) * PowerSeries.X ^ 6)
-          - (PowerSeries.C : ℚ →+* PowerSeries ℚ) 101 *
-            (PowerSeries.mk (fun n => (a n : ℚ)) * PowerSeries.X ^ 3)
-          + PowerSeries.mk (fun n => (a n : ℚ)) := by
+    have e : mk (fun n => (a n : ℚ)) *
+        (100 * X ^ 6 - 101 * X ^ 3 + 1) =
+        (C : ℚ →+* PowerSeries ℚ) 100 *
+            (mk (fun n => (a n : ℚ)) * X ^ 6)
+          - (C : ℚ →+* PowerSeries ℚ) 101 *
+            (mk (fun n => (a n : ℚ)) * X ^ 3)
+          + mk (fun n => (a n : ℚ)) := by
       simp only [map_ofNat]
       ring
-    have e2 : (PowerSeries.X * (10 * PowerSeries.X ^ 4 + 20 * PowerSeries.X ^ 3 +
-        12 * PowerSeries.X ^ 2 + 2 * PowerSeries.X + 1) : PowerSeries ℚ) =
-        PowerSeries.X ^ 5 * (PowerSeries.C : ℚ →+* PowerSeries ℚ) 10
-          + PowerSeries.X ^ 4 * (PowerSeries.C : ℚ →+* PowerSeries ℚ) 20
-          + PowerSeries.X ^ 3 * (PowerSeries.C : ℚ →+* PowerSeries ℚ) 12
-          + PowerSeries.X ^ 2 * (PowerSeries.C : ℚ →+* PowerSeries ℚ) 2
-          + PowerSeries.X ^ 1 := by
+    have e2 : (X * (10 * X ^ 4 + 20 * X ^ 3 +
+        12 * X ^ 2 + 2 * X + 1) : PowerSeries ℚ) =
+        X ^ 5 * (C : ℚ →+* PowerSeries ℚ) 10
+          + X ^ 4 * (C : ℚ →+* PowerSeries ℚ) 20
+          + X ^ 3 * (C : ℚ →+* PowerSeries ℚ) 12
+          + X ^ 2 * (C : ℚ →+* PowerSeries ℚ) 2
+          + X ^ 1 := by
       simp only [map_ofNat]
       ring
     rw [e, e2]
     ext n
-    simp only [map_add, map_sub, PowerSeries.coeff_C_mul, PowerSeries.coeff_mul_C,
-      PowerSeries.coeff_mul_X_pow', PowerSeries.coeff_mk, PowerSeries.coeff_X_pow]
+    simp only [map_add, map_sub, coeff_C_mul, coeff_mul_C,
+      coeff_mul_X_pow', coeff_mk, coeff_X_pow]
     rcases Nat.lt_or_ge n 7 with hn | hn
     · interval_cases n
       · norm_num [a0]
