@@ -1,5 +1,6 @@
 import OMAStatements.S_oeis_a266661
 import Mathlib
+open PowerSeries
 
 namespace A266661Aux
 
@@ -141,15 +142,15 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a266661.main := by
     obtain ⟨m, rfl⟩ : ∃ m, n = m + 6 := ⟨n - 6, by omega⟩
     simp only [show m + 6 - 2 = m + 4 by omega, show m + 6 - 4 = m + 2 by omega]
     exact a_rec m
-  · have hD : ((1 - PowerSeries.X) * (1 + PowerSeries.X) * (1 - 4 * PowerSeries.X) * (1 + 4 * PowerSeries.X) : PowerSeries ℤ) =
-        PowerSeries.C 1 * PowerSeries.X ^ 0 + PowerSeries.C (-17) * PowerSeries.X ^ 2 + PowerSeries.C 16 * PowerSeries.X ^ 4 := by
+  · have hD : ((1 - X) * (1 + X) * (1 - 4 * X) * (1 + 4 * X) : PowerSeries ℤ) =
+        C 1 * X ^ 0 + C (-17) * X ^ 2 + C 16 * X ^ 4 := by
       simp only [map_one, map_ofNat, map_neg]; ring
-    have hN : (1 + 6 * PowerSeries.X - 14 * PowerSeries.X ^ 2 + 22 * PowerSeries.X ^ 3 - 32 * PowerSeries.X ^ 4 + 32 * PowerSeries.X ^ 5 : PowerSeries ℤ) =
-        PowerSeries.C 1 * PowerSeries.X ^ 0 + PowerSeries.C 6 * PowerSeries.X ^ 1 + PowerSeries.C (-14) * PowerSeries.X ^ 2 + PowerSeries.C 22 * PowerSeries.X ^ 3 + PowerSeries.C (-32) * PowerSeries.X ^ 4 + PowerSeries.C 32 * PowerSeries.X ^ 5 := by
+    have hN : (1 + 6 * X - 14 * X ^ 2 + 22 * X ^ 3 - 32 * X ^ 4 + 32 * X ^ 5 : PowerSeries ℤ) =
+        C 1 * X ^ 0 + C 6 * X ^ 1 + C (-14) * X ^ 2 + C 22 * X ^ 3 + C (-32) * X ^ 4 + C 32 * X ^ 5 := by
       simp only [map_one, map_ofNat, map_neg]; ring
     rw [hD, hN]
     ext n
-    simp only [mul_add, map_add, coeff_term, PowerSeries.coeff_C_mul_X_pow]
+    simp only [mul_add, map_add, coeff_term, coeff_C_mul_X_pow]
     rcases n with _ | _ | _ | _ | _ | _ | n
     · simp [a_0] <;> norm_num
     · simp [a_0, a_1] <;> norm_num
