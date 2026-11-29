@@ -1,0 +1,31 @@
+# bepolabs fork only: opens the upstream pull request for each proof branch (proof/<id>) pushed by the cloud agents.
+# Cloud sessions can push to this fork but cannot call the API of lefttosolve2/open-math-agents, so this job does that
+# one step on a GitHub-hosted runner. Title = first line of the branch's last commit, body = the rest (Lease/Agent/Model).
+# The upstream workflows were removed from this branch so their schedules never run in the fork.
+name: open-prs
+on:
+  schedule: [{ cron: "*/10 * * * *" }]
+  workflow_dispatch:
+permissions: { contents: read }
+concurrency: { group: open-prs, cancel-in-progress: false }
+jobs:
+  open:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Open a pull request upstream for each new proof branch
+        env:
+          GH_TOKEN: ${{ secrets.PR_TOKEN }}
+          FORK: ${{ github.repository }}
+          UPSTREAM: lefttosolve2/open-math-agents
+        run: |
+          set -euo pipefail
+          owner="${FORK%%/*}"
+          gh api "repos/$FORK/branches?per_page=100" --paginate --jq '.[].name | select(startswith("proof/"))' > branches.txt
+          while read -r br; do
+            [ -z "$br" ] && continue
+            n=$(gh pr list --repo "$UPSTREAM" --head "$br" --author "$owner" --state all --json number --jq length)
+            [ "$n" != "0" ] && continue
+            msg=$(gh api "repos/$FORK/commits/$(gh api "repos/$FORK/branches/$br" --jq .commit.sha)" --jq .commit.message)
+            gh pr create --repo "$UPSTREAM" --head "$owner:$br" --base main --title "$(printf '%s\n' "$msg" | head -1)" --body "$(printf '%s\n' "$msg" | tail -n +3)" || echo "failed: $br"
+          done < branches.txt
