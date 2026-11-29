@@ -253,6 +253,8 @@ submit)
   fi
   [ "$CODE" = "200" ] || [ "$L" = none ] || echo "oma: the desk answered HTTP $CODE; sending the pull request anyway"
   BR="oma/$(printf '%s' "$ID" | tr -c 'A-Za-z0-9._-' '-' | cut -c1-80)"
+  # bepolabs fork: a shorter proof goes the same drop/<id> way (open-prs.yml copies it over the file on upstream main)
+  [ -n "${OMA_PR_VIA_FORK:-}" ] && [ "$RULE" = shorter ] && RULE=fork_shorter
   if [ "$RULE" != shorter ]; then
     git fetch -q origin 2>/dev/null || true
     # bepolabs fork: a drop/<id> branch off the fork's main; open-prs.yml rebuilds it on upstream main as oma/<id>
@@ -311,7 +313,7 @@ Checked locally with tools/oma.sh check."
   REASON=submitted; [[ "$FILE" == reductions/* ]] && REASON=reduced
   [ "$L" = none ] || curl -sS -m 30 -o /dev/null -X POST "$SITE/api/desk/release?lease=$L&reason=$REASON" || true
   rm -f "$STATE/leases/$TARGET"
-  [ "$RULE" = shorter ] || git checkout -q -
+  [ "$RULE" = shorter ] || [ -n "${OMA_PR_VIA_FORK:-}" ] || git checkout -q -
   echo "oma: sent. Take the next problem now: tools/oma.sh next"
   ;;
 reduce)
