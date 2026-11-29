@@ -1,4 +1,5 @@
 import OMAStatements.S_oeis_a244241
+open PowerSeries
 
 namespace OMA.P_oeis_a244241
 open OMA.S_oeis_a244241
@@ -329,61 +330,61 @@ lemma v40 : a 40 = 551 := by rw [controls 40 (by norm_num)]; rfl
 
 /-- the denominator of the g.f. times a series, expanded -/
 noncomputable def L (s : PowerSeries ℚ) : PowerSeries ℚ :=
-  -s + s * PowerSeries.X ^ 1 + s * PowerSeries.X ^ 2 - s * PowerSeries.X ^ 5 -
-    s * PowerSeries.X ^ 6 - s * PowerSeries.X ^ 7 + s * PowerSeries.X ^ 8 +
-    s * PowerSeries.X ^ 9 + s * PowerSeries.X ^ 10 - s * PowerSeries.X ^ 13 -
-    s * PowerSeries.X ^ 14 + s * PowerSeries.X ^ 15
+  -s + s * X ^ 1 + s * X ^ 2 - s * X ^ 5 -
+    s * X ^ 6 - s * X ^ 7 + s * X ^ 8 +
+    s * X ^ 9 + s * X ^ 10 - s * X ^ 13 -
+    s * X ^ 14 + s * X ^ 15
 
 /-- the numerator of the g.f., expanded -/
 noncomputable def R : PowerSeries ℚ :=
-  -PowerSeries.X ^ 20 - (4 : ℕ) • PowerSeries.X ^ 21 - (5 : ℕ) • PowerSeries.X ^ 22 - (3 : ℕ) • PowerSeries.X ^ 23
-    + PowerSeries.X ^ 24 + (8 : ℕ) • PowerSeries.X ^ 25 + (9 : ℕ) • PowerSeries.X ^ 26 + (8 : ℕ) • PowerSeries.X ^ 27
-    + (2 : ℕ) • PowerSeries.X ^ 28 - (5 : ℕ) • PowerSeries.X ^ 29 - (9 : ℕ) • PowerSeries.X ^ 30 - (7 : ℕ) • PowerSeries.X ^ 31
-    - (3 : ℕ) • PowerSeries.X ^ 32 + PowerSeries.X ^ 33 + (4 : ℕ) • PowerSeries.X ^ 34 + (2 : ℕ) • PowerSeries.X ^ 35
-    + (2 : ℕ) • PowerSeries.X ^ 36 - PowerSeries.X ^ 40
+  -X ^ 20 - (4 : ℕ) • X ^ 21 - (5 : ℕ) • X ^ 22 - (3 : ℕ) • X ^ 23
+    + X ^ 24 + (8 : ℕ) • X ^ 25 + (9 : ℕ) • X ^ 26 + (8 : ℕ) • X ^ 27
+    + (2 : ℕ) • X ^ 28 - (5 : ℕ) • X ^ 29 - (9 : ℕ) • X ^ 30 - (7 : ℕ) • X ^ 31
+    - (3 : ℕ) • X ^ 32 + X ^ 33 + (4 : ℕ) • X ^ 34 + (2 : ℕ) • X ^ 35
+    + (2 : ℕ) • X ^ 36 - X ^ 40
 
-lemma hL (s : PowerSeries ℚ) : s * (((PowerSeries.X - 1) ^ 5 * (PowerSeries.X + 1) ^ 2 * (PowerSeries.X ^ 2 + 1) *
-        (PowerSeries.X ^ 2 + PowerSeries.X + 1) *
-        (PowerSeries.X ^ 4 + PowerSeries.X ^ 3 + PowerSeries.X ^ 2 + PowerSeries.X + 1))) = L s := by
+lemma hL (s : PowerSeries ℚ) : s * (((X - 1) ^ 5 * (X + 1) ^ 2 * (X ^ 2 + 1) *
+        (X ^ 2 + X + 1) *
+        (X ^ 4 + X ^ 3 + X ^ 2 + X + 1))) = L s := by
   unfold L
   ring
 
-lemma hR : (PowerSeries.X : PowerSeries ℚ) ^ 20 * (-PowerSeries.X ^ 20 + 2 * PowerSeries.X ^ 16 + 2 * PowerSeries.X ^ 15 +
-        4 * PowerSeries.X ^ 14 + PowerSeries.X ^ 13 - 3 * PowerSeries.X ^ 12 -
-        7 * PowerSeries.X ^ 11 - 9 * PowerSeries.X ^ 10 - 5 * PowerSeries.X ^ 9 +
-        2 * PowerSeries.X ^ 8 + 8 * PowerSeries.X ^ 7 + 9 * PowerSeries.X ^ 6 +
-        8 * PowerSeries.X ^ 5 + PowerSeries.X ^ 4 - 3 * PowerSeries.X ^ 3 -
-        5 * PowerSeries.X ^ 2 - 4 * PowerSeries.X - 1) = R := by
+lemma hR : (X : PowerSeries ℚ) ^ 20 * (-X ^ 20 + 2 * X ^ 16 + 2 * X ^ 15 +
+        4 * X ^ 14 + X ^ 13 - 3 * X ^ 12 -
+        7 * X ^ 11 - 9 * X ^ 10 - 5 * X ^ 9 +
+        2 * X ^ 8 + 8 * X ^ 7 + 9 * X ^ 6 +
+        8 * X ^ 5 + X ^ 4 - 3 * X ^ 3 -
+        5 * X ^ 2 - 4 * X - 1) = R := by
   unfold R
   ring
 
 lemma c0 (n : ℕ) (h1 : 0 ≤ n) (h2 : n < 20) :
-    PowerSeries.coeff n (L (PowerSeries.mk (fun n => (a n : ℚ)))) = PowerSeries.coeff n R := by
-  simp only [L, R, map_sub, map_add, map_neg, map_nsmul, PowerSeries.coeff_mul_X_pow',
-    PowerSeries.coeff_X_pow, PowerSeries.coeff_mk]
+    coeff n (L (mk (fun n => (a n : ℚ)))) = coeff n R := by
+  simp only [L, R, map_sub, map_add, map_neg, map_nsmul, coeff_mul_X_pow',
+    coeff_X_pow, coeff_mk]
   simp only [nsmul_eq_mul]
   interval_cases n <;> norm_num [v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15, v16, v17, v18, v19]
 
 lemma c1 (n : ℕ) (h1 : 20 ≤ n) (h2 : n < 27) :
-    PowerSeries.coeff n (L (PowerSeries.mk (fun n => (a n : ℚ)))) = PowerSeries.coeff n R := by
-  simp only [L, R, map_sub, map_add, map_neg, map_nsmul, PowerSeries.coeff_mul_X_pow',
-    PowerSeries.coeff_X_pow, PowerSeries.coeff_mk]
+    coeff n (L (mk (fun n => (a n : ℚ)))) = coeff n R := by
+  simp only [L, R, map_sub, map_add, map_neg, map_nsmul, coeff_mul_X_pow',
+    coeff_X_pow, coeff_mk]
   simp only [nsmul_eq_mul]
   interval_cases n <;> norm_num [v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15, v16, v17, v18, v19, v20, v21, v22, v23,
     v24, v25, v26]
 
 lemma c2 (n : ℕ) (h1 : 27 ≤ n) (h2 : n < 34) :
-    PowerSeries.coeff n (L (PowerSeries.mk (fun n => (a n : ℚ)))) = PowerSeries.coeff n R := by
-  simp only [L, R, map_sub, map_add, map_neg, map_nsmul, PowerSeries.coeff_mul_X_pow',
-    PowerSeries.coeff_X_pow, PowerSeries.coeff_mk]
+    coeff n (L (mk (fun n => (a n : ℚ)))) = coeff n R := by
+  simp only [L, R, map_sub, map_add, map_neg, map_nsmul, coeff_mul_X_pow',
+    coeff_X_pow, coeff_mk]
   simp only [nsmul_eq_mul]
   interval_cases n <;> norm_num [v12, v13, v14, v15, v16, v17, v18, v19, v20, v21, v22, v23, v24, v25, v26, v27, v28, v29,
     v30, v31, v32, v33]
 
 lemma c3 (n : ℕ) (h1 : 34 ≤ n) (h2 : n < 41) :
-    PowerSeries.coeff n (L (PowerSeries.mk (fun n => (a n : ℚ)))) = PowerSeries.coeff n R := by
-  simp only [L, R, map_sub, map_add, map_neg, map_nsmul, PowerSeries.coeff_mul_X_pow',
-    PowerSeries.coeff_X_pow, PowerSeries.coeff_mk]
+    coeff n (L (mk (fun n => (a n : ℚ)))) = coeff n R := by
+  simp only [L, R, map_sub, map_add, map_neg, map_nsmul, coeff_mul_X_pow',
+    coeff_X_pow, coeff_mk]
   simp only [nsmul_eq_mul]
   interval_cases n <;> norm_num [v19, v20, v21, v22, v23, v24, v25, v26, v27, v28, v29, v30, v31, v32, v33, v34, v35, v36,
     v37, v38, v39, v40]
@@ -393,10 +394,10 @@ lemma hrec (m : ℕ) : (a (m + 41) : ℤ) = a (m + 40) + a (m + 39) - a (m + 36)
     a (m + 26) := by
   simp only [a_eq]; exact rec_T m
 
-lemma c4 (m : ℕ) : PowerSeries.coeff (m + 41) (L (PowerSeries.mk (fun n => (a n : ℚ)))) =
-    PowerSeries.coeff (m + 41) R := by
-  simp only [L, R, map_sub, map_add, map_neg, map_nsmul, PowerSeries.coeff_mul_X_pow',
-    PowerSeries.coeff_X_pow, PowerSeries.coeff_mk]
+lemma c4 (m : ℕ) : coeff (m + 41) (L (mk (fun n => (a n : ℚ)))) =
+    coeff (m + 41) R := by
+  simp only [L, R, map_sub, map_add, map_neg, map_nsmul, coeff_mul_X_pow',
+    coeff_X_pow, coeff_mk]
   simp only [nsmul_eq_mul]
   have e : ∀ d, d ≤ 15 → d ≤ m + 41 := fun d hd => by omega
   simp only [e 1 (by norm_num), e 2 (by norm_num), e 5 (by norm_num), e 6 (by norm_num),
@@ -422,16 +423,16 @@ lemma c4 (m : ℕ) : PowerSeries.coeff (m + 41) (L (PowerSeries.mk (fun n => (a 
 
 theorem prove_main : (∀ n : ℕ, 41 ≤ n → (a n : ℤ) = a (n - 1) + a (n - 2) - a (n - 5) - a (n - 6) -
       a (n - 7) + a (n - 8) + a (n - 9) + a (n - 10) - a (n - 13) - a (n - 14) + a (n - 15)) ∧
-    PowerSeries.mk (fun n => (a n : ℚ)) *
-      ((PowerSeries.X - 1) ^ 5 * (PowerSeries.X + 1) ^ 2 * (PowerSeries.X ^ 2 + 1) *
-        (PowerSeries.X ^ 2 + PowerSeries.X + 1) *
-        (PowerSeries.X ^ 4 + PowerSeries.X ^ 3 + PowerSeries.X ^ 2 + PowerSeries.X + 1)) =
-      PowerSeries.X ^ 20 * (-PowerSeries.X ^ 20 + 2 * PowerSeries.X ^ 16 + 2 * PowerSeries.X ^ 15 +
-        4 * PowerSeries.X ^ 14 + PowerSeries.X ^ 13 - 3 * PowerSeries.X ^ 12 -
-        7 * PowerSeries.X ^ 11 - 9 * PowerSeries.X ^ 10 - 5 * PowerSeries.X ^ 9 +
-        2 * PowerSeries.X ^ 8 + 8 * PowerSeries.X ^ 7 + 9 * PowerSeries.X ^ 6 +
-        8 * PowerSeries.X ^ 5 + PowerSeries.X ^ 4 - 3 * PowerSeries.X ^ 3 -
-        5 * PowerSeries.X ^ 2 - 4 * PowerSeries.X - 1) := by
+    mk (fun n => (a n : ℚ)) *
+      ((X - 1) ^ 5 * (X + 1) ^ 2 * (X ^ 2 + 1) *
+        (X ^ 2 + X + 1) *
+        (X ^ 4 + X ^ 3 + X ^ 2 + X + 1)) =
+      X ^ 20 * (-X ^ 20 + 2 * X ^ 16 + 2 * X ^ 15 +
+        4 * X ^ 14 + X ^ 13 - 3 * X ^ 12 -
+        7 * X ^ 11 - 9 * X ^ 10 - 5 * X ^ 9 +
+        2 * X ^ 8 + 8 * X ^ 7 + 9 * X ^ 6 +
+        8 * X ^ 5 + X ^ 4 - 3 * X ^ 3 -
+        5 * X ^ 2 - 4 * X - 1) := by
   refine ⟨fun n hn => ?_, ?_⟩
   · obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
     rw [show m + 41 - 1 = m + 40 by omega, show m + 41 - 2 = m + 39 by omega,
