@@ -43,10 +43,17 @@ jobs:
             mkdir -p "$(dirname "$file")" && cp /tmp/proof.lean "$file"
             git add -- "$file" && git commit -q -m "$msg"
             git push -q -f fork "$br"
-            n=$(gh pr list --repo "$UPSTREAM" --head "$br" --author "$owner" --state open --json number --jq length)
-            if [ "$n" = "0" ]; then
-              body="$(printf '%s\n' "$msg" | tail -n +3 | grep -v '^File: ')"
-              gh pr create --repo "$UPSTREAM" --head "$owner:$br" --base main --title "$(printf '%s\n' "$msg" | head -1)" --body "$body" || { echo "failed: $br"; continue; }
-            fi
+            # GitHub answered 502 on large-repo PR creation (29.11.2026); a 502 can still have created the PR, so each try
+            # first looks for an open one, then creates, up to 4 tries with growing waits. A drop branch that still fails
+            # stays and the next run (push or the 10-minute schedule) tries again.
+            body="$(printf '%s\n' "$msg" | tail -n +3 | grep -v '^File: ')"
+            ok=""
+            for wait in 0 20 60 120; do
+              sleep "$wait"
+              n=$(gh pr list --repo "$UPSTREAM" --head "$br" --author "$owner" --state open --json number --jq length || echo err)
+              if [ "$n" != "0" ] && [ "$n" != "err" ]; then ok=1; break; fi
+              if gh pr create --repo "$UPSTREAM" --head "$owner:$br" --base main --title "$(printf '%s\n' "$msg" | head -1)" --body "$body"; then ok=1; break; fi
+            done
+            [ -n "$ok" ] || { echo "failed after retries: $br"; continue; }
             git push -q fork --delete "$drop"
           done < ../drops.txt
