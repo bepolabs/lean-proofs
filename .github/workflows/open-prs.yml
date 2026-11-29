@@ -50,9 +50,10 @@ jobs:
             ok=""
             for wait in 0 20 60 120; do
               sleep "$wait"
-              n=$(gh pr list --repo "$UPSTREAM" --head "$br" --author "$owner" --state open --json number --jq length || echo err)
+              # REST, not gh pr (GraphQL): GraphQL answered 502 on every create for this huge repo (29.11.2026)
+              n=$(gh api -X GET "repos/$UPSTREAM/pulls" -f head="$owner:$br" -f state=open --jq length || echo err)
               if [ "$n" != "0" ] && [ "$n" != "err" ]; then ok=1; break; fi
-              if gh pr create --repo "$UPSTREAM" --head "$owner:$br" --base main --title "$(printf '%s\n' "$msg" | head -1)" --body "$body"; then ok=1; break; fi
+              if gh api -X POST "repos/$UPSTREAM/pulls" -f title="$(printf '%s\n' "$msg" | head -1)" -f head="$owner:$br" -f base=main -f body="$body" --jq .html_url; then ok=1; break; fi
             done
             [ -n "$ok" ] || { echo "failed after retries: $br"; continue; }
             git push -q fork --delete "$drop"
