@@ -26,7 +26,20 @@ jobs:
           owner="${FORK%%/*}"
           git config --global user.name "BEPO Labs"
           git config --global user.email "327305330+bepolabs@users.noreply.github.com"
-          gh api "repos/$FORK/branches?per_page=100" --paginate --jq '.[].name | select(startswith("drop/"))' > drops.txt
+          # Withdraw: ids listed in .github/withdraw.txt (one per line) are never sent, and an open upstream PR for one is
+          # closed with a note (29.11.2026: 24 "shorter" proofs were only shorter by `open PowerSeries`, i.e. cosmetic).
+          # (no checkout in this job: the list is read from the fork's main through the API)
+          gh api -H "Accept: application/vnd.github.raw" "repos/$FORK/contents/.github/withdraw.txt" > withdraw.txt 2>/dev/null || : > withdraw.txt
+          while read -r wid; do
+            [ -z "$wid" ] && continue
+            for pr in $(gh api -X GET "repos/$UPSTREAM/pulls" -f head="$owner:oma/$wid" -f state=open --jq '.[].number' || true); do
+              gh api -X POST "repos/$UPSTREAM/issues/$pr/comments" -f body="Withdrawn by the author: this version is shorter only by an \`open\` that drops name prefixes, which is cosmetic, not a shorter proof." >/dev/null || true
+              gh api -X PATCH "repos/$UPSTREAM/pulls/$pr" -f state=closed --jq '"closed #\(.number)"' || true
+            done
+            gh api -X DELETE "repos/$FORK/git/refs/heads/drop/$wid" >/dev/null 2>&1 && echo "dropped drop/$wid" || true
+          done < withdraw.txt
+          sed 's#^#drop/#' withdraw.txt | grep -v '^drop/$' > skip.txt || true
+          gh api "repos/$FORK/branches?per_page=100" --paginate --jq '.[].name | select(startswith("drop/"))' | grep -vxF -f skip.txt > drops.txt || true
           [ -s drops.txt ] || { echo "no drop branches"; exit 0; }
           git init -q work && cd work
           git remote add upstream "https://github.com/$UPSTREAM"
